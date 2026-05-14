@@ -1,0 +1,39 @@
+name: bank-app-ci-cd
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # Step 1: Get code
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Step 2: Install Podman
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      # Step 3: Build Image
+      - name: Build image
+        run: |
+          podman build -t localhost:5000/bank .
+
+      # Step 4: Push image to registry
+      - name: Push image
+        run: |
+          podman push --tls-verify=false localhost:5000/bank
+
+      # Step 5: Deploy container (worker)
+      - name: Deploy container
+        run: |
+          podman stop bank-container || true
+          podman rm bank-container || true
+          podman run -d --name bank-container localhost:5000/bank
